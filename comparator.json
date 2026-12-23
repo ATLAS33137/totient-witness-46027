@@ -1,0 +1,7 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": ["FamilyKernel.exactMin", "FamilyKernel.ordered"],
+  "definition_names": ["FamilyKernel.M", "FamilyKernel.N"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

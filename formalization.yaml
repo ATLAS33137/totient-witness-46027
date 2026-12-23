@@ -1,0 +1,53 @@
+version: "v0.4"
+project:
+  name: "An exact least totient witness of 46027"
+  description: "An explicit unbounded family in which the least positive totient witness in a sum of two squares and a totient of a square is 46027."
+  authors: ["Matt Case (ATLAS project, AI-assisted)"]
+  license: "Apache-2.0"
+  responsible_maintainers: ["Matt Case"]
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11D85", "11A25"]
+sources:
+  - title: "Explicit exact-minimum family with witness 46027"
+    type: original-proof
+    relationship: other
+  - title: "A262311"
+    location: "https://oeis.org/A262311"
+    relationship: background
+  - title: "Can we write each positive integer as x^2+y^2+phi(z^2)?"
+    location: "https://mathoverflow.net/q/316298"
+    relationship: background
+status:
+  scope: "An exact minimum for the explicit family only. Universal representability and minimality of the number of modular conditions are outside the scope."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Quot.sound", "Classical.choice"]
+automation:
+  methods:
+    - method: agent
+      models: ["Codex GPT-6-series"]
+      framework: "Codex"
+      tool_setup: "AI-assisted construction and formalization. Python generates numerical data checked by Lean kernel reduction."
+      cost:
+        wall_time: "Not tracked across all earlier runs"
+        spend_usd: "Not tracked"
+        hardware: "Local Lean checker and hosted reasoning"
+      prompting_notes: "Replaced native checks with a proved totient evaluator and bounded kernel decision batches."
+  spend_usd: "Not tracked"
+  notes: "The generator is outside the proof trust base."
+fidelity:
+  divergences: "The explicit family restricts the scope to exact minima for constructed integers. It does not settle the source question for every integer."
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: "Original statements compared exactly and finite exclusion arithmetic separately replayed. Full module and Comparator verification required before submission."
+alignment:
+  namespace: "FamilyKernel"
+  statements:
+    - source: "Explicit exact-minimum family"
+      lean: "FamilyKernel.ordered"
+      module: "Solution"
+      status: "proved"
+      note: "The ordered construction attains the prime witness and the lower bound holds even without the ordering and prime restriction."
+acknowledgements: "Lean, Mathlib, and OEIS A262311 for context."
