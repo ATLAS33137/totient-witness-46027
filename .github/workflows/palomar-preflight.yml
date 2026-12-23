@@ -1,0 +1,56 @@
+name: Palomar mechanical preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full public proof commit SHA
+        required: true
+        type: string
+      authorization:
+        description: Confirmed relationship to the formalization
+        required: true
+        type: choice
+        options:
+          - I am a responsible author or maintainer
+          - I have approval from a responsible author or maintainer
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      request: ${{ steps.request.outputs.id }}
+    steps:
+      - name: Validate revision and derive request ID
+        id: request
+        env:
+          PROOF_SHA: ${{ inputs.commit }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import re
+
+          if re.fullmatch(r"[0-9a-f]{40}", os.environ["PROOF_SHA"]) is None:
+              raise SystemExit("The proof commit must be a full lowercase SHA.")
+          identity = ":".join(os.environ[key] for key in (
+              "GITHUB_REPOSITORY", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"))
+          request_id = hashlib.sha256(identity.encode()).hexdigest()[:12]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              print(f"id={request_id}", file=out)
+          PY
+  palomar:
+    needs: prepare
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@7bed2344ec58b90a2dd1e6afc738daaee4c937f5
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ inputs.commit }}
+      pipeline_commit: 7bed2344ec58b90a2dd1e6afc738daaee4c937f5
+      request_id: ${{ needs.prepare.outputs.request }}
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"comparator_config_path":"comparator.json","authorization_relationship":"${{ inputs.authorization }}"}'
