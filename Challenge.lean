@@ -20,3 +20,33 @@ theorem ordered (t : ℕ) :
 
 end
 end FamilyKernel
+
+@[expose] public section
+namespace WitnessBenchmark
+
+/-- Sun's published 94,415 example has unrestricted least positive witness 49. -/
+theorem sunExampleExact :
+    94 ^ 2 + 289 ^ 2 + Nat.totient (49 ^ 2) = 94415 ∧
+    ∀ x y z : ℕ, 0 < z → x ^ 2 + y ^ 2 + Nat.totient (z ^ 2) = 94415 → 49 ≤ z := by
+  sorry
+
+end WitnessBenchmark
+end
+
+@[expose] public section
+namespace TotientWitness
+
+/-- Every prime is the least positive witness for arbitrarily large inputs. -/
+theorem prime_exact_arbitrarily_large (z T : ℕ) (hzp : z.Prime) :
+    ∃ n > T, (∃ x y : ℕ, x ≤ y ∧ x^2+y^2+Nat.totient (z^2)=n) ∧
+      ∀ x y k : ℕ, 0 < k → x^2+y^2+Nat.totient (k^2)=n → z ≤ k := by
+  sorry
+
+/-- Least positive witnesses are unbounded even on inputs with prime witnesses. -/
+theorem no_uniform_bound (B T : ℕ) :
+    ∃ n > T, (∃ x y z : ℕ, x ≤ y ∧ z.Prime ∧ x^2+y^2+Nat.totient (z^2)=n) ∧
+      ∀ x y k : ℕ, 0 < k → x^2+y^2+Nat.totient (k^2)=n → B < k := by
+  sorry
+
+end TotientWitness
+end

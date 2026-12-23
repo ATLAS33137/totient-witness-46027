@@ -1,7 +1,7 @@
 version: "v0.4"
 project:
-  name: "An exact least totient witness of 46027"
-  description: "An explicit unbounded family in which the least positive totient witness in a sum of two squares and a totient of a square is 46027."
+  name: "Least totient witnesses in sums of two squares"
+  description: "Every prime occurs as the exact least witness on arbitrarily large inputs, with a concrete family attaining 46027 and a published comparison."
   authors: ["Matt Case (ATLAS project, AI-assisted)"]
   license: "Apache-2.0"
   responsible_maintainers: ["Matt Case"]
@@ -19,7 +19,7 @@ sources:
     location: "https://mathoverflow.net/q/316298"
     relationship: background
 status:
-  scope: "An exact minimum for the explicit family only. Universal representability and minimality of the number of modular conditions are outside the scope."
+  scope: "Exact prime minima on arbitrarily large representable inputs, the explicit 46027 family, and the unrestricted 94,415 comparison. The independent ten-million-input scan is computational. Universal representability and minimality of the number of modular conditions are outside the scope."
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Quot.sound", "Classical.choice"]
@@ -50,4 +50,16 @@ alignment:
       module: "Solution"
       status: "proved"
       note: "The ordered construction attains the prime witness and the lower bound holds even without the ordering and prime restriction."
+    - source: "Sun 94,415 comparison without the prime restriction"
+      lean: "WitnessBenchmark.sunExampleExact"
+      module: "Solution"
+      status: "proved"
+    - source: "Every prime occurs as the least witness on arbitrarily large inputs"
+      lean: "TotientWitness.prime_exact_arbitrarily_large"
+      module: "Solution"
+      status: "proved"
+    - source: "No uniform bound on the least witness"
+      lean: "TotientWitness.no_uniform_bound"
+      module: "Solution"
+      status: "proved"
 acknowledgements: "Lean, Mathlib, and OEIS A262311 for context."

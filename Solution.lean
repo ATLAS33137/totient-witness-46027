@@ -1385,3 +1385,187 @@ theorem ordered (t : ℕ) :
 end FamilyKernel
 
 end
+
+@[expose] public section
+namespace WitnessBenchmark
+
+set_option maxRecDepth 10000
+set_option maxHeartbeats 0
+
+private def impossible (n z : ℕ) : Prop :=
+  ∀ x : Fin 308,
+    let d := z * FastTotient.phi z + x.val ^ 2
+    d ≤ n → Nat.sqrt (n - d) ^ 2 ≠ n - d
+
+private theorem exclude0 : ∀ z : Fin 16, impossible 94415 (1 + z.val) := by
+  unfold impossible
+  decide +kernel
+
+private theorem exclude1 : ∀ z : Fin 16, impossible 94415 (17 + z.val) := by
+  unfold impossible
+  decide +kernel
+
+private theorem exclude2 : ∀ z : Fin 16, impossible 94415 (33 + z.val) := by
+  unfold impossible
+  decide +kernel
+
+theorem sunExampleExact :
+    94 ^ 2 + 289 ^ 2 + Nat.totient (49 ^ 2) = 94415 ∧
+    ∀ x y z : ℕ, 0 < z → x ^ 2 + y ^ 2 + Nat.totient (z ^ 2) = 94415 → 49 ≤ z := by
+  constructor
+  · rw [FamilyKernel.phi, ← FastTotient.phi_eq]
+    decide +kernel
+  · intro x y z hz h
+    by_contra! hz'
+    have hx : x < 308 := by
+      apply Nat.lt_of_not_ge
+      intro hlarge
+      have := Nat.pow_le_pow_left hlarge 2
+      omega
+    rw [FamilyKernel.phi, ← FastTotient.phi_eq] at h
+    have hs : 94415 - (z * FastTotient.phi z + x ^ 2) = y ^ 2 := by omega
+    have hbad : impossible 94415 z := by
+      by_cases h0 : z < 17
+      · simpa only [show 1 + (z - 1) = z by omega] using exclude0 ⟨z - 1, by omega⟩
+      by_cases h1 : z < 33
+      · simpa only [show 17 + (z - 17) = z by omega] using exclude1 ⟨z - 17, by omega⟩
+      · simpa only [show 33 + (z - 33) = z by omega] using exclude2 ⟨z - 33, by omega⟩
+    exact (hbad ⟨x, hx⟩ (by dsimp; omega)) (by rw [hs, Nat.sqrt_eq'])
+
+#print axioms sunExampleExact
+end WitnessBenchmark
+
+end
+
+@[expose] public section
+
+open scoped BigOperators
+
+namespace TotientWitness
+
+private theorem local_obstruction (p c d : ℕ) (hp : p.Prime) (hp3 : p % 4 = 3)
+    (hcd : c < d) (hdp : d < p) :
+    ∃ a b : ℕ, p ∣ a^2+b^2+(d-c) ∧ ¬ p^2 ∣ a^2+b^2+(d-c) := by
+  let _ : Fact p.Prime := ⟨hp⟩
+  obtain ⟨a,b,ha,hb,hab⟩ := Nat.sq_add_sq_modEq p (p-(d-c))
+  have hd : d-c ≤ p := by omega
+  have h : a^2+b^2+(d-c) ≡ p [MOD p] := by
+    simpa only [Nat.sub_add_cancel hd] using hab.add_right (d-c)
+  refine ⟨a,b,(h.dvd_iff (dvd_refl p)).mpr (dvd_refl p), fun hdiv => ?_⟩
+  have hp0 : 0 < a^2+b^2+(d-c) := by omega
+  have ha' : 2*a ≤ p := by omega
+  have hb' : 2*b ≤ p := by omega
+  have ha2 := Nat.mul_le_mul ha' ha'
+  have hb2 := Nat.mul_le_mul hb' hb'
+  have hpp : 2*p ≤ p*p := by
+    convert Nat.mul_le_mul_right p (show 2 ≤ p by omega) using 1
+  have hlt : a^2+b^2+(d-c) < p^2 := by
+    have hdiff : d-c < p := by omega
+    nlinarith only [ha2,hb2,hpp,hdiff]
+  exact (not_le_of_gt hlt) (Nat.le_of_dvd hp0 hdiv)
+
+private theorem not_sum_squares_with_valuation_one (p x y : ℕ) (hp : p.Prime)
+    (hp3 : p % 4 = 3) (h1 : p ∣ x^2+y^2) (h2 : ¬ p^2 ∣ x^2+y^2) : False := by
+  obtain ⟨a,b,f,s⟩ := (Nat.eq_sq_add_sq_iff_eq_sq_mul (n:=x^2+y^2)).mp ⟨x,y,rfl⟩
+  rw [f] at h1 h2
+  rcases hp.dvd_mul.mp h1 with ha|hb
+  · exact h2 (dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd (hp.dvd_of_dvd_pow ha) 2) _)
+  · have hb0 : b ≠ 0 := by intro z; simp [z] at h2
+    exact Nat.mod_four_ne_three_of_mem_primeFactors_of_isSquare_neg_one
+      (Nat.mem_primeFactors.mpr ⟨hp,hb,hb0⟩) s hp3
+
+/-- Every prescribed prime is the exact least positive witness for arbitrarily large
+integers represented by two squares and a totient of a square. -/
+theorem prime_exact_arbitrarily_large (z T : ℕ) (hzp : z.Prime) :
+    ∃ n > T, (∃ x y : ℕ, x ≤ y ∧ x^2+y^2+Nat.totient (z^2)=n) ∧
+      ∀ x y k : ℕ, 0 < k → x^2+y^2+Nat.totient (k^2)=n → z ≤ k := by
+  classical
+  let B := z-1
+  let d := Nat.totient (z^2)
+  have hB : B < z := by have := hzp.two_le; dsimp [B]; omega
+  have hd : d = z * B := by
+    change Nat.totient (z^2) = z * (z-1)
+    rw [show (2 : ℕ) = 1+1 by decide, Nat.totient_prime_pow_succ hzp, pow_one]
+  have hzd : B^2 < d := by
+    rw [hd, pow_two]
+    exact Nat.mul_lt_mul_of_pos_right hB (by have := hzp.two_le; dsimp [B]; omega)
+  have hp (u : ℕ) : ∃ p > u, p.Prime ∧ p % 4 = 3 := by
+    obtain ⟨p,hgt,hpr,hm⟩ := Nat.forall_exists_prime_gt_and_modEq u
+      (q := 4) (a := 3) (by decide) (by decide)
+    exact ⟨p,hgt,hpr,hm⟩
+  choose P Pgt Pprime Pmod using hp
+  let q : ℕ → ℕ := Nat.rec (P d) (fun _ v => P v)
+  have qstep (i : ℕ) : q i < q (i+1) := Pgt _
+  have qmono : StrictMono q := strictMono_nat_of_lt_succ qstep
+  have qgt (i : ℕ) : d < q i := (Pgt d).trans_le (qmono.monotone (Nat.zero_le i))
+  have qprime (i : ℕ) : (q i).Prime := by cases i <;> exact Pprime _
+  have qmod (i : ℕ) : q i % 4 = 3 := by cases i <;> exact Pmod _
+  let c (i : Fin B) := Nat.totient ((i.val+1)^2)
+  have hcd (i : Fin B) : c i < d :=
+    (Nat.totient_le _).trans_lt ((Nat.pow_le_pow_left (by omega : i.val+1 ≤ B) 2).trans_lt hzd)
+  have hlocal (i : Fin B) : ∃ a b : ℕ, q i ∣ a^2+b^2+(d-c i) ∧
+      ¬ (q i)^2 ∣ a^2+b^2+(d-c i) :=
+    local_obstruction (q i) (c i) d (qprime _) (qmod _) (hcd i) (qgt _)
+  choose a b hdiv hnot using hlocal
+  let s (i : Fin B) := (q i)^2
+  have hs : ∀ i ∈ (Finset.univ : Finset (Fin B)), s i ≠ 0 :=
+    fun i _ => pow_ne_zero _ (qprime i).ne_zero
+  have hpair : Set.Pairwise ↑(Finset.univ : Finset (Fin B)) (fun i j => Nat.Coprime (s i) (s j)) := by
+    intro i _ j _ hij
+    have hqne : q i ≠ q j := fun he => hij (Fin.ext (qmono.injective he))
+    exact ((qprime i).coprime_iff_not_dvd.mpr (fun hdvd =>
+      hqne (((Nat.dvd_prime (qprime j)).mp hdvd).resolve_left (qprime i).ne_one))).pow _ _
+  obtain ⟨x0,hx0⟩ := Nat.chineseRemainderOfFinset (a := a) (s := s) Finset.univ hs hpair
+  obtain ⟨y,hy⟩ := Nat.chineseRemainderOfFinset (a := b) (s := s) Finset.univ hs hpair
+  let m := ∏ i : Fin B, s i
+  let x := x0 + (T+1)*m
+  have hm : m ≠ 0 := Finset.prod_ne_zero_iff.mpr hs
+  have hx (i : Fin B) : x ≡ a i [MOD s i] := by
+    have hmul : s i ∣ (T+1)*m := dvd_mul_of_dvd_right
+      (Finset.dvd_prod_of_mem s (Finset.mem_univ i)) _
+    have hzero := Nat.modEq_zero_iff_dvd.mpr hmul
+    simpa [x] using (hx0 i (Finset.mem_univ i)).add hzero
+  have hxgt : T < x := by
+    have := Nat.mul_le_mul_left (T+1) (show 1 ≤ m by omega)
+    dsimp [x]
+    omega
+  refine ⟨x^2+y^2+d, ?_, ?_, ?_⟩
+  · have hxsq : x ≤ x^2 := Nat.le_self_pow (by decide) _
+    omega
+  · rcases le_total x y with h|h
+    · exact ⟨x,y,h,rfl⟩
+    · exact ⟨y,x,h, by rw [add_comm (y^2) (x^2)]⟩
+  · intro u v k hk he
+    by_contra! hkB
+    let i : Fin B := ⟨k-1, by dsimp [B]; omega⟩
+    have hck : c i = Nat.totient (k^2) := by
+      dsimp [c,i]
+      congr 2
+      omega
+    have huv : u^2+v^2 = x^2+y^2+(d-c i) := by
+      have hc := hcd i
+      rw [hck] at hc ⊢
+      change u^2+v^2+Nat.totient (k^2) = x^2+y^2+d at he
+      omega
+    have hmod : u^2+v^2 ≡ a i ^ 2+b i ^ 2+(d-c i) [MOD (q i)^2] := by
+      rw [huv]
+      exact (((hx i).pow 2).add ((hy i (Finset.mem_univ i)).pow 2)).add_right _
+    exact not_sum_squares_with_valuation_one (q i) u v (qprime _) (qmod _)
+      ((hmod.dvd_iff (dvd_pow_self _ (by decide : 2 ≠ 0))).mpr (hdiv i))
+      (fun h => hnot i ((hmod.dvd_iff (dvd_refl _)).mp h))
+
+/-- There is no uniform bound on the least positive witness even among integers with
+a representation having a prime witness. -/
+theorem no_uniform_bound (B T : ℕ) :
+    ∃ n > T, (∃ x y z : ℕ, x ≤ y ∧ z.Prime ∧ x^2+y^2+Nat.totient (z^2)=n) ∧
+      ∀ x y k : ℕ, 0 < k → x^2+y^2+Nat.totient (k^2)=n → B < k := by
+  obtain ⟨z,hz,hzp⟩ := Nat.exists_infinite_primes (B+1)
+  obtain ⟨n,hn,⟨x,y,hxy,he⟩,hmin⟩ := prime_exact_arbitrarily_large z T hzp
+  exact ⟨n,hn,⟨x,y,z,hxy,hzp,he⟩,fun x y k hk he => by have := hmin x y k hk he; omega⟩
+
+#print axioms prime_exact_arbitrarily_large
+#print axioms no_uniform_bound
+
+end TotientWitness
+
+end

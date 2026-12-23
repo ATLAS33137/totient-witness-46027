@@ -1,7 +1,20 @@
 {
   "challenge_module": "Challenge",
   "solution_module": "Solution",
-  "theorem_names": ["FamilyKernel.exactMin", "FamilyKernel.ordered"],
-  "definition_names": ["FamilyKernel.M", "FamilyKernel.N"],
-  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+  "theorem_names": [
+    "FamilyKernel.exactMin",
+    "FamilyKernel.ordered",
+    "WitnessBenchmark.sunExampleExact",
+    "TotientWitness.prime_exact_arbitrarily_large",
+    "TotientWitness.no_uniform_bound"
+  ],
+  "definition_names": [
+    "FamilyKernel.M",
+    "FamilyKernel.N"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
 }
